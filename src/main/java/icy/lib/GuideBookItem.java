@@ -9,12 +9,12 @@ import net.minecraft.world.level.Level;
 
 public class GuideBookItem extends Item {
     public GuideBookItem(Properties properties, Identifier book) {
-        super(properties.stacksTo(1).component(IcysLib.BOOK, book));
+        super(properties.stacksTo(1).component(IcysLib.BOOK.get(), book));
     }
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        Identifier book = player.getItemInHand(hand).get(IcysLib.BOOK);
+        Identifier book = player.getItemInHand(hand).get(IcysLib.BOOK.get());
         if (level.isClientSide() && book != null) {
             IcyBooks.open(book);
         }

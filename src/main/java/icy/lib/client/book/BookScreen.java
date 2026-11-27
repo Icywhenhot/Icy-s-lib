@@ -17,7 +17,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.fabricmc.loader.api.FabricLoader;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -358,7 +358,7 @@ public class BookScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent evt) {
-        if (FabricLoader.getInstance().isDevelopmentEnvironment() && evt.key() == InputConstants.KEY_R) {
+        if (!FMLEnvironment.isProduction() && evt.key() == InputConstants.KEY_R) {
             BookLoader.reloadNow();
             return true;
         }
