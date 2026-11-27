@@ -4,22 +4,20 @@ import com.mojang.blaze3d.platform.Window;
 import icy.lib.IcysLib;
 import icy.lib.client.anim.Anim;
 import icy.lib.client.draw.Gfx;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.locale.Language;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.HashMap;
@@ -29,13 +27,13 @@ import java.util.Map;
 import java.util.Set;
 
 public class BookScreen extends Screen {
-    private static final Map<Identifier, Map<String, String>> remembered = new HashMap<>();
+    private static final Map<ResourceLocation, Map<String, String>> remembered = new HashMap<>();
     private static final Set<String> overflowWarned = new HashSet<>();
     private static final int OPEN_MS = 220;
     private static final float RISE = 6f;
     public static boolean debug;
 
-    final Identifier id;
+    final ResourceLocation id;
     Book book;
     final Anim.Lift lift = new Anim.Lift();
     private final Map<String, String> state;
@@ -56,7 +54,7 @@ public class BookScreen extends Screen {
         this.state = new HashMap<>(remembered.getOrDefault(book.id, Map.of()));
     }
 
-    public static void open(Identifier id) {
+    public static void open(ResourceLocation id) {
         Minecraft mc = Minecraft.getInstance();
         Book b = BookLoader.get(id);
         if (b == null) {
@@ -130,7 +128,7 @@ public class BookScreen extends Screen {
 
     String lang(String text, String fallback) {
         String key = fill(text);
-        if (fallback != null && !Language.getInstance().has(key)) {
+        if (fallback != null && !I18n.exists(key)) {
             return fill(fallback);
         }
         return key;
@@ -319,14 +317,14 @@ public class BookScreen extends Screen {
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
             return;
         }
-        SoundEvent evt = SoundEvent.createVariableRangeEvent(Identifier.parse(sound));
+        SoundEvent evt = SoundEvent.createVariableRangeEvent(ResourceLocation.parse(sound));
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(evt, 1f));
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent evt, boolean doubled) {
-        if (evt.button() != 0) {
-            return super.mouseClicked(evt, doubled);
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button != 0) {
+            return super.mouseClicked(mouseX, mouseY, button);
         }
         pointer();
         for (int i = book.layers.size() - 1; i >= 0; i--) {
@@ -357,12 +355,12 @@ public class BookScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyEvent evt) {
-        if (FabricLoader.getInstance().isDevelopmentEnvironment() && evt.key() == GLFW.GLFW_KEY_R) {
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (FabricLoader.getInstance().isDevelopmentEnvironment() && keyCode == GLFW.GLFW_KEY_R) {
             BookLoader.reloadNow();
             return true;
         }
-        return super.keyPressed(evt);
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override

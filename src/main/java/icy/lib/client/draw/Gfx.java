@@ -1,9 +1,9 @@
 package icy.lib.client.draw;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 
@@ -11,24 +11,27 @@ public final class Gfx {
 
     private Gfx() {}
 
-    public static void blit(GuiGraphics g, Identifier tex, int x, int y, int u, int v, int w, int h, int texW, int texH) {
-        g.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, (float) u, (float) v, w, h, texW, texH);
+    public static void blit(GuiGraphics g, ResourceLocation tex, int x, int y, int u, int v, int w, int h, int texW, int texH) {
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.blit(tex, x, y, (float) u, (float) v, w, h, texW, texH);
+        RenderSystem.disableBlend();
     }
 
     public static void push(GuiGraphics g) {
-        g.pose().pushMatrix();
+        g.pose().pushPose();
     }
 
     public static void pop(GuiGraphics g) {
-        g.pose().popMatrix();
+        g.pose().popPose();
     }
 
     public static void move(GuiGraphics g, float x, float y) {
-        g.pose().translate(x, y);
+        g.pose().translate(x, y, 0);
     }
 
     public static void scale(GuiGraphics g, float s) {
-        g.pose().scale(s, s);
+        g.pose().scale(s, s, 1);
     }
 
     public static void text(GuiGraphics g, Font font, FormattedCharSequence line, int x, int y, int color, boolean shadow) {
@@ -48,6 +51,6 @@ public final class Gfx {
     }
 
     public static void tooltip(GuiGraphics g, Font font, ItemStack stack, int x, int y) {
-        g.setTooltipForNextFrame(font, stack, x, y);
+        g.renderTooltip(font, stack, x, y);
     }
 }
