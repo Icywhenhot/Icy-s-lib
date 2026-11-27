@@ -25,7 +25,7 @@ and in `fabric.mod.json`:
 }
 ```
 
-This branch targets Fabric 1.21.1 and Java 21. Run `gradlew publishToMavenLocal` here first.
+This branch targets Fabric 1.20.1 and Java 17. Run `gradlew publishToMavenLocal` here first.
 
 ## Books
 
