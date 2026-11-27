@@ -13,7 +13,7 @@ repositories {
 }
 
 dependencies {
-    implementation "icy.lib:icys_lib-fabric-${minecraft_version}:${icys_lib_version}"
+    modImplementation "icy.lib:icys_lib-fabric-${minecraft_version}:${icys_lib_version}"
 }
 ```
 
@@ -25,7 +25,7 @@ and in `fabric.mod.json`:
 }
 ```
 
-Run `gradlew publishToMavenLocal` here first.
+This branch targets Fabric 1.21.11 and Java 21. Run `gradlew publishToMavenLocal` here first.
 
 ## Books
 

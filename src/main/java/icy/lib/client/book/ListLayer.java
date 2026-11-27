@@ -2,7 +2,7 @@ package icy.lib.client.book;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
 
@@ -120,7 +120,7 @@ class ListLayer extends Layer {
     }
 
     @Override
-    void render(BookScreen s, GuiGraphicsExtractor g) {
+    void render(BookScreen s, GuiGraphics g) {
         List<Entry> rows = rows(s);
         String cur = s.get(key);
         float sc = s.crisp(scale);
@@ -191,7 +191,7 @@ class ListLayer extends Layer {
     }
 
     @Override
-    void outline(BookScreen s, GuiGraphicsExtractor g) {
+    void outline(BookScreen s, GuiGraphics g) {
         List<Entry> rows = rows(s);
         int first = first(s, rows.size());
         int last = last(first, rows.size());

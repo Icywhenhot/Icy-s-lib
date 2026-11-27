@@ -3,7 +3,7 @@ package icy.lib.client.book;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import icy.lib.client.draw.Gfx;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.GsonHelper;
 
 final class Scrollbar {
@@ -31,7 +31,7 @@ final class Scrollbar {
         return new Scrollbar(area, track, thumb);
     }
 
-    void render(GuiGraphicsExtractor g, int first, int shown, int total) {
+    void render(GuiGraphics g, int first, int shown, int total) {
         if (total <= shown) {
             return;
         }

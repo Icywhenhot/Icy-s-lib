@@ -3,6 +3,7 @@ package icy.lib.client.book;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import icy.lib.IcysLib;
+import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
@@ -18,13 +19,18 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-public final class BookLoader extends SimplePreparableReloadListener<Map<Identifier, Book>> {
+public final class BookLoader extends SimplePreparableReloadListener<Map<Identifier, Book>> implements IdentifiableResourceReloadListener {
     public static final BookLoader INSTANCE = new BookLoader();
     private static final String DIR = "icys_lib/books";
 
     private static volatile Map<Identifier, Book> books = Map.of();
 
     private BookLoader() {}
+
+    @Override
+    public Identifier getFabricId() {
+        return Identifier.fromNamespaceAndPath(IcysLib.MOD_ID, "books");
+    }
 
     public static Set<Identifier> ids() {
         return books.keySet();
@@ -74,7 +80,7 @@ public final class BookLoader extends SimplePreparableReloadListener<Map<Identif
     @Override
     protected void apply(Map<Identifier, Book> loaded, ResourceManager rm, ProfilerFiller profiler) {
         books = Map.copyOf(loaded);
-        if (Minecraft.getInstance().gui.screen() instanceof BookScreen screen) {
+        if (Minecraft.getInstance().screen instanceof BookScreen screen) {
             screen.reloaded(books.get(screen.id));
         }
     }

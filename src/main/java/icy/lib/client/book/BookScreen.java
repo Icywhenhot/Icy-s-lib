@@ -6,7 +6,7 @@ import icy.lib.client.anim.Anim;
 import icy.lib.client.draw.Gfx;
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.locale.Language;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -61,11 +61,11 @@ public class BookScreen extends Screen {
         Book b = BookLoader.get(id);
         if (b == null) {
             if (mc.player != null) {
-                mc.player.sendSystemMessage(Component.translatable("icys_lib.book.missing", id.toString()));
+                mc.player.displayClientMessage(Component.translatable("icys_lib.book.missing", id.toString()), false);
             }
             return;
         }
-        mc.gui.setScreen(new BookScreen(b));
+        mc.setScreen(new BookScreen(b));
     }
 
     @Override
@@ -149,13 +149,13 @@ public class BookScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        extractTransparentBackground(g);
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderTransparentBackground(g);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.render(g, mouseX, mouseY, partialTick);
         pointer();
         lift.beginFrame(0.06f);
         tooltip = ItemStack.EMPTY;
@@ -193,11 +193,11 @@ public class BookScreen extends Screen {
         }
     }
 
-    void blit(GuiGraphicsExtractor g, Piece p, int[] r, float x, float y) {
+    void blit(GuiGraphics g, Piece p, int[] r, float x, float y) {
         blit(g, p, r, x, y, 1f);
     }
 
-    void blit(GuiGraphicsExtractor g, Piece p, int[] r, float x, float y, float scale) {
+    void blit(GuiGraphics g, Piece p, int[] r, float x, float y, float scale) {
         if (r[2] <= 0 || r[3] <= 0) {
             return;
         }
@@ -216,7 +216,7 @@ public class BookScreen extends Screen {
         return Math.round(book.bend.at(x, y) / unit) * unit;
     }
 
-    void item(GuiGraphicsExtractor g, ItemStack stack, float x, float y, float size, boolean tip) {
+    void item(GuiGraphics g, ItemStack stack, float x, float y, float size, boolean tip) {
         float drawn = 16f * crisp(size / 16f);
         float off = (size - drawn) / 2f;
         Gfx.push(g);
@@ -229,7 +229,7 @@ public class BookScreen extends Screen {
         }
     }
 
-    void icon(GuiGraphicsExtractor g, Piece p, float x, float y, float size) {
+    void icon(GuiGraphics g, Piece p, float x, float y, float size) {
         float sc = crisp(size / p.texW);
         float off = (size - p.texW * sc) / 2f;
         blit(g, p, new int[]{0, 0, p.texW, p.texH}, x + off, y + off, sc);
@@ -249,7 +249,7 @@ public class BookScreen extends Screen {
         return Math.max(1, Math.round(h / s) / font.lineHeight);
     }
 
-    void text(GuiGraphicsExtractor g, String key, int x, int y, int w, int h, String align, String valign, Integer color, float scale, boolean bent) {
+    void text(GuiGraphics g, String key, int x, int y, int w, int h, String align, String valign, Integer color, float scale, boolean bent) {
         int count = lineCount(key, w, scale);
         int max = lineRoom(h, scale);
         if (count > max && overflowWarned.add(book.id + " " + key)) {
@@ -258,7 +258,7 @@ public class BookScreen extends Screen {
         text(g, key, x, y, w, h, align, valign, color, scale, bent, 0);
     }
 
-    void text(GuiGraphicsExtractor g, String key, int x, int y, int w, int h, String align, String valign, Integer color, float scale, boolean bent, int skip) {
+    void text(GuiGraphics g, String key, int x, int y, int w, int h, String align, String valign, Integer color, float scale, boolean bent, int skip) {
         float s = scale > 0 ? scale : book.textScale;
         int fw = Math.round(w / s);
         int fh = Math.round(h / s);
@@ -296,7 +296,7 @@ public class BookScreen extends Screen {
         Gfx.pop(g);
     }
 
-    void box(GuiGraphicsExtractor g, float[] r) {
+    void box(GuiGraphics g, float[] r) {
         if (r == null) {
             return;
         }

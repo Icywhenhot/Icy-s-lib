@@ -2,7 +2,7 @@ package icy.lib.client.book;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.GsonHelper;
 
 import java.util.List;
@@ -52,7 +52,7 @@ abstract class Layer {
 
     void settle(BookScreen s) {}
 
-    abstract void render(BookScreen s, GuiGraphicsExtractor g);
+    abstract void render(BookScreen s, GuiGraphics g);
 
     int click(BookScreen s, double ax, double ay) {
         return PASS;
@@ -62,7 +62,7 @@ abstract class Layer {
         return false;
     }
 
-    void outline(BookScreen s, GuiGraphicsExtractor g) {}
+    void outline(BookScreen s, GuiGraphics g) {}
 
     void domain(List<Entry> entries, Map<String, Set<String>> out) {}
 
