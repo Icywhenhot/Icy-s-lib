@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -358,7 +358,7 @@ public class BookScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent evt) {
-        if (FabricLoader.getInstance().isDevelopmentEnvironment() && evt.key() == GLFW.GLFW_KEY_R) {
+        if (FabricLoader.getInstance().isDevelopmentEnvironment() && evt.key() == InputConstants.KEY_R) {
             BookLoader.reloadNow();
             return true;
         }
