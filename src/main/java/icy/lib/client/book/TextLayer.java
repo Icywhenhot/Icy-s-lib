@@ -22,6 +22,7 @@ class TextLayer extends Layer {
     private final Sprite on;
     private final boolean bend;
     private final Scrollbar scrollbar;
+    private final int[] notch;
 
     TextLayer(JsonObject o) {
         super(o);
@@ -38,10 +39,11 @@ class TextLayer extends Layer {
         this.on = Sprite.read(o, "on");
         this.bend = GsonHelper.getAsBoolean(o, "bend", true);
         this.scrollbar = Scrollbar.read(o);
+        this.notch = Json.ints(o, "notch", 3, null);
     }
 
     private int maxSkip(BookScreen s, String key) {
-        return Math.max(0, s.lineCount(key, area[2], scale) - s.lineRoom(area[3], scale));
+        return Math.max(0, s.lineCount(key, area[2], scale, notch) - s.lineRoom(area[3], scale));
     }
 
     @Override
@@ -58,12 +60,12 @@ class TextLayer extends Layer {
         }
         String key = s.lang(text, fallback);
         if (scrollbar == null) {
-            s.text(g, key, x, y, area[2], area[3], align, valign, color, scale, bend);
+            s.text(g, key, x, y, area[2], area[3], align, valign, color, scale, bend, notch);
             return;
         }
         int skip = Mth.clamp(s.scrolled(key), 0, maxSkip(s, key));
-        s.text(g, key, x, y, area[2], area[3], align, valign, color, scale, bend, skip);
-        scrollbar.render(g, skip, s.lineRoom(area[3], scale), s.lineCount(key, area[2], scale));
+        s.text(g, key, x, y, area[2], area[3], align, valign, color, scale, bend, skip, notch);
+        scrollbar.render(g, skip, s.lineRoom(area[3], scale), s.lineCount(key, area[2], scale, notch));
     }
 
     @Override
