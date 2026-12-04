@@ -42,7 +42,7 @@ public final class IcysLibClient {
                 .then(Commands.literal("debug")
                         .executes(ctx -> {
                             BookScreen.debug = !BookScreen.debug;
-                            Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(
+                            Minecraft.getInstance().gui.getChat().addClientSystemMessage(
                                     Component.translatable(BookScreen.debug ? "icys_lib.debug.on" : "icys_lib.debug.off"));
                             return 1;
                         })));

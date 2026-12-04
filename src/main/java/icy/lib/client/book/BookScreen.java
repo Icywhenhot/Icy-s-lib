@@ -1,5 +1,6 @@
 package icy.lib.client.book;
 
+import icy.lib.IcyBooks;
 import com.mojang.blaze3d.platform.Window;
 import icy.lib.IcysLib;
 import icy.lib.client.anim.Anim;
@@ -11,17 +12,24 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.locale.Language;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -33,6 +41,7 @@ public class BookScreen extends Screen {
     private static final Set<String> overflowWarned = new HashSet<>();
     private static final int OPEN_MS = 220;
     private static final float RISE = 6f;
+    private static final int PRESS_MS = 180;
     public static boolean debug;
 
     final Identifier id;
@@ -42,12 +51,21 @@ public class BookScreen extends Screen {
     private final Map<String, List<FormattedCharSequence>> wrapped = new HashMap<>();
     private final long openedAt = Util.getMillis();
     private int k = 1;
+    private float unit = 1f;
     private int originX;
     private int originY;
     private double ax;
     private double ay;
     private double wheel;
     private ItemStack tooltip = ItemStack.EMPTY;
+    private Component tip;
+    private Layer hoverLayer;
+    private String hoverPart;
+    private final Map<String, Long> pressed = new HashMap<>();
+    private final Map<Layer, Integer> drawnAt = new HashMap<>();
+    private int frame;
+    private int rise;
+    private Layer grabbed;
 
     private BookScreen(Book book) {
         super(Component.empty());
@@ -65,7 +83,7 @@ public class BookScreen extends Screen {
             }
             return;
         }
-        mc.gui.setScreen(new BookScreen(b));
+        mc.setScreen(new BookScreen(b));
     }
 
     @Override
@@ -82,15 +100,16 @@ public class BookScreen extends Screen {
         int cw = book.width + book.bleed[0] + book.bleed[2];
         int ch = book.height + book.bleed[1] + book.bleed[3];
         int pad = (int) Math.ceil(8 * gs);
-        int fitK = Math.min((fbW - 2 * pad) / cw, (fbH - 2 * pad) / ch);
+        int fitK = (int) Math.min((fbW - 2 * pad) / (cw * book.zoom), (fbH - 2 * pad) / (ch * book.zoom));
         int want = (int) Math.ceil(gs * book.size - 1.0e-6);
         k = (want + step - 1) / step * step;
         if (k > fitK) {
             k = fitK / step * step;
         }
-        k = Math.max(k, step);
-        originX = (fbW - cw * k) / 2 + book.bleed[0] * k;
-        originY = (fbH - ch * k) / 2 + book.bleed[1] * k;
+        k = Math.max(k, Math.min(step, Math.max(1, fitK)));
+        unit = k * book.zoom;
+        originX = Math.round((fbW - cw * unit) / 2f + book.bleed[0] * unit);
+        originY = Math.round((fbH - ch * unit) / 2f + book.bleed[1] * unit);
     }
 
     void reloaded(Book fresh) {
@@ -101,6 +120,40 @@ public class BookScreen extends Screen {
         book = fresh;
         wrapped.clear();
         fit();
+    }
+
+    Map<String, String> state() {
+        return state;
+    }
+
+    void grab(Layer l) {
+        grabbed = l;
+    }
+
+    void entity(GuiGraphicsExtractor g, LivingEntity e, int[] area, float yaw, float tilt, float fill, float lower, float partial) {
+        float gs = (float) minecraft.getWindow().getGuiScale();
+        int x0 = Math.round((originX + area[0] * unit) / gs);
+        int y0 = Math.round((originY + rise + area[1] * unit) / gs);
+        int x1 = Math.round((originX + (area[0] + area[2]) * unit) / gs);
+        int y1 = Math.round((originY + rise + (area[1] + area[3]) * unit) / gs);
+        EntityRenderState st = minecraft.getEntityRenderDispatcher().getRenderer(e).createRenderState(e, partial);
+        st.shadowPieces.clear();
+        st.outlineColor = 0;
+        if (st instanceof LivingEntityRenderState living) {
+            living.bodyRot = 180f + yaw;
+            living.yRot = 0f;
+            living.xRot = 0f;
+            living.boundingBoxWidth /= living.scale;
+            living.boundingBoxHeight /= living.scale;
+            living.scale = 1f;
+        }
+        float high = Math.max(0.1f, e.getBbHeight() * 1.3f);
+        float wide = Math.max(0.1f, e.getBbWidth() * 2.2f);
+        int size = Math.max(1, (int) Math.min((y1 - y0) * fill / high, (x1 - x0) * fill / wide));
+        Quaternionf camera = new Quaternionf().rotateX(tilt * Mth.DEG_TO_RAD);
+        Quaternionf pose = new Quaternionf().rotateZ(Mth.PI).mul(camera);
+        float drop = lower * unit / gs / size;
+        g.entity(st, size, new Vector3f(0f, st.boundingBoxHeight / 2f + drop, 0f), pose, camera, x0, y0, x1, y1);
     }
 
     String raw(String key) {
@@ -136,16 +189,75 @@ public class BookScreen extends Screen {
         return key;
     }
 
+    private static String tag(Layer l, String part) {
+        return System.identityHashCode(l) + ":" + part;
+    }
+
+    boolean hovered(Layer l, String part) {
+        return l == hoverLayer && part.equals(hoverPart);
+    }
+
+    float eased(Layer l, String part, boolean on) {
+        return lift.get(tag(l, part), on, 1f);
+    }
+
+    float toward(Layer l, float target) {
+        Integer last = drawnAt.put(l, frame);
+        if (last == null || last != frame - 1) {
+            lift.drop(tag(l, "bar"));
+        }
+        return lift.get(tag(l, "bar"), target > 0f, target);
+    }
+
+    float settled(Layer l, String part) {
+        return lift.peek(tag(l, part));
+    }
+
+    void press(Layer l, String part) {
+        pressed.put(tag(l, part), Util.getMillis());
+    }
+
+    float pressing(Layer l, String part) {
+        String t = tag(l, part);
+        Long at = pressed.get(t);
+        if (at == null) {
+            return 0f;
+        }
+        float f = (Util.getMillis() - at) / (float) PRESS_MS;
+        if (f >= 1f) {
+            pressed.remove(t);
+            return 0f;
+        }
+        return Mth.sin(f * Mth.PI);
+    }
+
+    private void hover() {
+        hoverLayer = null;
+        hoverPart = null;
+        for (int i = book.layers.size() - 1; i >= 0; i--) {
+            Layer l = book.layers.get(i);
+            if (!l.shown(this)) {
+                continue;
+            }
+            String part = l.hoverPart(this, ax, ay);
+            if (part != null) {
+                hoverLayer = l;
+                hoverPart = part;
+                return;
+            }
+        }
+    }
+
     float snap(float v) {
-        return Math.round(v * k) / (float) k;
+        return Math.round(v * unit) / unit;
     }
 
     private void pointer() {
         Window w = minecraft.getWindow();
         double fx = minecraft.mouseHandler.xpos() * w.getWidth() / w.getScreenWidth();
         double fy = minecraft.mouseHandler.ypos() * w.getHeight() / w.getScreenHeight();
-        ax = (fx - originX) / k;
-        ay = (fy - originY) / k;
+        ax = (fx - originX) / unit;
+        ay = (fy - originY) / unit;
     }
 
     @Override
@@ -157,20 +269,24 @@ public class BookScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         pointer();
+        frame++;
         lift.beginFrame(0.06f);
         tooltip = ItemStack.EMPTY;
+        tip = null;
+        IcyBooks.fillState(id, state);
         for (Layer l : book.layers) {
             if (l.shown(this)) {
                 l.settle(this);
             }
         }
+        hover();
 
         float gs = (float) minecraft.getWindow().getGuiScale();
         float t = Anim.easeOutCubic((Util.getMillis() - openedAt) / (float) OPEN_MS);
-        int rise = Math.round((1f - t) * RISE * k);
+        rise = Math.round((1f - t) * RISE * unit);
         Gfx.push(g);
         Gfx.move(g, originX / gs, (originY + rise) / gs);
-        Gfx.scale(g, k / gs);
+        Gfx.scale(g, unit / gs);
         for (Layer l : book.layers) {
             if (l.shown(this)) {
                 l.render(this, g);
@@ -187,6 +303,8 @@ public class BookScreen extends Screen {
 
         if (!tooltip.isEmpty()) {
             Gfx.tooltip(g, font, tooltip, mouseX, mouseY);
+        } else if (tip != null) {
+            Gfx.tooltip(g, font, tip, mouseX, mouseY);
         }
         if (debug) {
             Gfx.text(g, font, Mth.floor(ax) + ", " + Mth.floor(ay) + "  k=" + k, 4, 4, 0xFFFFFFFF);
@@ -208,8 +326,19 @@ public class BookScreen extends Screen {
         Gfx.pop(g);
     }
 
+    void stretch(GuiGraphicsExtractor g, Piece p, int[] r, float x, float y, float width) {
+        if (r[2] <= 0 || r[3] <= 0 || width <= 0) {
+            return;
+        }
+        Gfx.push(g);
+        Gfx.move(g, snap(x), snap(y));
+        Gfx.scale(g, width / r[2], 1f);
+        Gfx.blit(g, p.texture, 0, 0, r[0], r[1], r[2], r[3], p.texW, p.texH);
+        Gfx.pop(g);
+    }
+
     float crisp(float scale) {
-        return Math.max(1, (int) (k * scale + 1.0e-4f)) / (float) k;
+        return Math.max(1, (int) (unit * scale + 1.0e-4f)) / unit;
     }
 
     float bend(float x, float y, float unit) {
@@ -229,6 +358,12 @@ public class BookScreen extends Screen {
         }
     }
 
+    void tip(String key, float x, float y, float w, float h) {
+        if (ax >= x && ax < x + w && ay >= y && ay < y + h) {
+            tip = Component.translatable(key);
+        }
+    }
+
     void icon(GuiGraphicsExtractor g, Piece p, float x, float y, float size) {
         float sc = crisp(size / p.texW);
         float off = (size - p.texW * sc) / 2f;
@@ -239,9 +374,43 @@ public class BookScreen extends Screen {
         return wrapped.computeIfAbsent(key + "|" + fw, kk -> font.split(Component.translatable(key), fw));
     }
 
+    private List<FormattedCharSequence> wrap(String key, int fw, int[] notch, float s) {
+        if (notch == null) {
+            return wrap(key, fw);
+        }
+        int cut = Math.round((notch[0] + notch[1]) / s);
+        return wrapped.computeIfAbsent(key + "|" + fw + "|" + cut + "|" + notch[2], kk -> {
+            List<FormattedCharSequence> out = new ArrayList<>();
+            for (String para : Component.translatable(key).getString().split("\n", -1)) {
+                String line = "";
+                for (String word : para.split(" ")) {
+                    String next = line.isEmpty() ? word : line + " " + word;
+                    int room = out.size() < notch[2] ? fw - cut : fw;
+                    if (!line.isEmpty() && font.width(next) > room) {
+                        out.add(FormattedCharSequence.forward(line, Style.EMPTY));
+                        line = word;
+                    } else {
+                        line = next;
+                    }
+                }
+                out.add(FormattedCharSequence.forward(line, Style.EMPTY));
+            }
+            return out;
+        });
+    }
+
     int lineCount(String key, int w, float scale) {
+        return lineCount(key, w, scale, null);
+    }
+
+    float textWidth(String key, float scale) {
         float s = scale > 0 ? scale : book.textScale;
-        return wrap(key, Math.round(w / s)).size();
+        return font.width(Component.translatable(key)) * s;
+    }
+
+    int lineCount(String key, int w, float scale, int[] notch) {
+        float s = scale > 0 ? scale : book.textScale;
+        return wrap(key, Math.round(w / s), notch, s).size();
     }
 
     int lineRoom(int h, float scale) {
@@ -250,45 +419,56 @@ public class BookScreen extends Screen {
     }
 
     void text(GuiGraphicsExtractor g, String key, int x, int y, int w, int h, String align, String valign, Integer color, float scale, boolean bent) {
-        int count = lineCount(key, w, scale);
+        text(g, key, x, y, w, h, align, valign, color, scale, bent, null);
+    }
+
+    void text(GuiGraphicsExtractor g, String key, int x, int y, int w, int h, String align, String valign, Integer color, float scale, boolean bent, int[] notch) {
+        int count = lineCount(key, w, scale, notch);
         int max = lineRoom(h, scale);
         if (count > max && overflowWarned.add(book.id + " " + key)) {
             IcysLib.LOGGER.warn("text {} in book {} has {} lines, room for {}", key, book.id, count, max);
         }
-        text(g, key, x, y, w, h, align, valign, color, scale, bent, 0);
+        text(g, key, x, y, w, h, align, valign, color, scale, bent, 0, notch);
     }
 
-    void text(GuiGraphicsExtractor g, String key, int x, int y, int w, int h, String align, String valign, Integer color, float scale, boolean bent, int skip) {
+    void text(GuiGraphicsExtractor g, String key, int x, int y, int w, int h, String align, String valign, Integer color, float scale, boolean bent, int skip, int[] notch) {
         float s = scale > 0 ? scale : book.textScale;
         int fw = Math.round(w / s);
         int fh = Math.round(h / s);
-        List<FormattedCharSequence> lines = wrap(key, fw);
+        List<FormattedCharSequence> lines = wrap(key, fw, notch, s);
         int count = Math.min(lines.size() - skip, lineRoom(h, scale));
         int top = valign.equals("middle") ? (fh - count * font.lineHeight + 1) / 2 : 0;
         int col = color != null ? color : book.textColor;
+        int[] inks = color == null ? book.wear : null;
         Gfx.push(g);
         Gfx.move(g, x, y);
         Gfx.scale(g, s);
         for (int i = 0; i < count; i++) {
             FormattedCharSequence line = lines.get(skip + i);
             int lw = font.width(line);
-            int lx = switch (align) {
-                case "center" -> (fw - lw) / 2;
-                case "right" -> fw - lw;
+            boolean notched = notch != null && skip + i < notch[2];
+            int from = notched ? Math.round(notch[0] / s) : 0;
+            int room = notched ? fw - from - Math.round(notch[1] / s) : fw;
+            int lx = from + switch (align) {
+                case "center" -> (room - lw) / 2;
+                case "right" -> room - lw;
                 default -> 0;
             };
             int ly = top + i * font.lineHeight;
-            if (!bent || !book.bend.on()) {
+            boolean curve = bent && book.bend.on();
+            if (!curve && inks == null) {
                 Gfx.text(g, font, line, lx, ly, col, book.textShadow);
                 continue;
             }
             float mid = y + (ly + font.lineHeight / 2f) * s;
             int[] cur = {lx};
+            int seed = key.hashCode() * 31 + skip + i;
             line.accept((idx, style, cp) -> {
                 FormattedCharSequence glyph = FormattedCharSequence.codepoint(cp, style);
                 int adv = font.width(glyph);
-                int dy = Math.round(bend(x + (cur[0] + adv / 2f) * s, mid, s) / s);
-                Gfx.text(g, font, glyph, cur[0], ly + dy, col, book.textShadow);
+                int dy = curve ? Math.round(bend(x + (cur[0] + adv / 2f) * s, mid, s) / s) : 0;
+                int ink = inks == null ? col : inks[Math.floorMod(Mth.murmurHash3Mixer(seed * 131 + idx), inks.length)];
+                Gfx.text(g, font, glyph, cur[0], ly + dy, ink, book.textShadow);
                 cur[0] += adv;
                 return true;
             });
@@ -300,13 +480,13 @@ public class BookScreen extends Screen {
         if (r == null) {
             return;
         }
-        int x0 = Math.round(r[0] * k);
-        int y0 = Math.round(r[1] * k);
-        int x1 = Math.round((r[0] + r[2]) * k);
-        int y1 = Math.round((r[1] + r[3]) * k);
+        int x0 = Math.round(r[0] * unit);
+        int y0 = Math.round(r[1] * unit);
+        int x1 = Math.round((r[0] + r[2]) * unit);
+        int y1 = Math.round((r[1] + r[3]) * unit);
         int col = 0xFFFF40FF;
         Gfx.push(g);
-        Gfx.scale(g, 1f / k);
+        Gfx.scale(g, 1f / unit);
         Gfx.fill(g, x0, y0, x1, y0 + 1, col);
         Gfx.fill(g, x0, y1 - 1, x1, y1, col);
         Gfx.fill(g, x0, y0, x0 + 1, y1, col);
@@ -339,6 +519,22 @@ public class BookScreen extends Screen {
     }
 
     @Override
+    public boolean mouseDragged(MouseButtonEvent evt, double dx, double dy) {
+        if (grabbed != null && evt.button() == 0) {
+            float gs = (float) minecraft.getWindow().getGuiScale();
+            grabbed.drag(this, dx * gs / unit);
+            return true;
+        }
+        return super.mouseDragged(evt, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent evt) {
+        grabbed = null;
+        return super.mouseReleased(evt);
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         wheel += scrollY;
         int notches = (int) wheel;
@@ -358,7 +554,7 @@ public class BookScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent evt) {
-        if (!FMLEnvironment.isProduction() && evt.key() == InputConstants.KEY_R) {
+        if (!FMLEnvironment.isProduction() && evt.key() == GLFW.GLFW_KEY_R) {
             BookLoader.reloadNow();
             return true;
         }
