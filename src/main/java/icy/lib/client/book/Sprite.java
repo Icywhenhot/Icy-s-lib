@@ -14,21 +14,23 @@ final class Sprite {
     final String fallback;
     final int[] region;
     final int[] at;
+    final float scale;
 
-    private Sprite(String name, String fallback, int[] region, int[] at) {
+    private Sprite(String name, String fallback, int[] region, int[] at, float scale) {
         this.name = name;
         this.fallback = fallback;
         this.region = region;
         this.at = at;
+        this.scale = scale;
     }
 
     static Sprite read(JsonElement el) {
         if (el.isJsonPrimitive()) {
-            return new Sprite(el.getAsString(), null, null, null);
+            return new Sprite(el.getAsString(), null, null, null, 1f);
         }
         JsonObject o = el.getAsJsonObject();
         return new Sprite(GsonHelper.getAsString(o, "texture"), GsonHelper.getAsString(o, "fallback", null),
-                Json.ints(o, "region", 4, null), Json.ints(o, "at", 2, null));
+                Json.ints(o, "region", 4, null), Json.ints(o, "at", 2, null), GsonHelper.getAsFloat(o, "scale", 1f));
     }
 
     static Sprite read(JsonObject o, String key) {
@@ -37,7 +39,7 @@ final class Sprite {
 
     Sprite bind(String key, String value) {
         String tag = "${" + key + "}";
-        return new Sprite(name.replace(tag, value), fallback == null ? null : fallback.replace(tag, value), region, at);
+        return new Sprite(name.replace(tag, value), fallback == null ? null : fallback.replace(tag, value), region, at, scale);
     }
 
     void names(Map<String, Set<String>> domain, Set<String> need, Set<String> maybe) {
@@ -81,7 +83,16 @@ final class Sprite {
             return;
         }
         int[] r = rect(p);
-        s.blit(g, p, r, homeX(r) + dx, homeY(r) + dy);
+        float k = size(s);
+        s.blit(g, p, r, homeX(r) + slack(r[2], k) + dx, homeY(r) + slack(r[3], k) + dy, k);
+    }
+
+    private float size(BookScreen s) {
+        return scale == 1f ? 1f : s.crisp(scale);
+    }
+
+    private float slack(int length, float k) {
+        return length * (scale - k) / 2f;
     }
 
     void drawAt(BookScreen s, GuiGraphics g, float x, float y, float scale) {
@@ -97,7 +108,8 @@ final class Sprite {
             return false;
         }
         int[] r = rect(p);
-        return inside(p, r, ax - homeX(r) - dx, ay - homeY(r) - dy);
+        float k = size(s);
+        return inside(p, r, (ax - homeX(r) - slack(r[2], k) - dx) / k, (ay - homeY(r) - slack(r[3], k) - dy) / k);
     }
 
     boolean hitAt(BookScreen s, double ax, double ay, float x, float y, float scale) {
@@ -111,7 +123,8 @@ final class Sprite {
             return null;
         }
         int[] r = rect(p);
-        return new float[]{homeX(r) + dx, homeY(r) + dy, r[2], r[3]};
+        float k = size(s);
+        return new float[]{homeX(r) + slack(r[2], k) + dx, homeY(r) + slack(r[3], k) + dy, r[2] * k, r[3] * k};
     }
 
     float[] boxAt(BookScreen s, float x, float y, float scale) {

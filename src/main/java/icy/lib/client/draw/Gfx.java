@@ -3,6 +3,7 @@ package icy.lib.client.draw;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
@@ -31,6 +32,10 @@ public final class Gfx {
         g.pose().scale(s, s);
     }
 
+    public static void scale(GuiGraphics g, float sx, float sy) {
+        g.pose().scale(sx, sy);
+    }
+
     public static void text(GuiGraphics g, Font font, FormattedCharSequence line, int x, int y, int color, boolean shadow) {
         g.drawString(font, line, x, y, color, shadow);
     }
@@ -49,5 +54,9 @@ public final class Gfx {
 
     public static void tooltip(GuiGraphics g, Font font, ItemStack stack, int x, int y) {
         g.setTooltipForNextFrame(font, stack, x, y);
+    }
+
+    public static void tooltip(GuiGraphics g, Font font, Component text, int x, int y) {
+        g.setTooltipForNextFrame(font, text, x, y);
     }
 }
