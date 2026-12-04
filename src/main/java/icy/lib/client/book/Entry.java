@@ -3,7 +3,9 @@ package icy.lib.client.book;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.Util;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.ItemStack;
@@ -78,7 +80,7 @@ final class Entry {
             List<ItemStack> out = new ArrayList<>();
             if (json.has(k) && json.get(k).isJsonArray()) {
                 for (JsonElement el : json.getAsJsonArray(k)) {
-                    ItemStack st = stack(el.getAsString());
+                    ItemStack st = named(el);
                     if (!st.isEmpty()) {
                         out.add(st);
                     }
@@ -113,6 +115,18 @@ final class Entry {
             }
             return out;
         });
+    }
+
+    private static ItemStack named(JsonElement el) {
+        if (!el.isJsonObject()) {
+            return stack(el.getAsString());
+        }
+        JsonObject o = el.getAsJsonObject();
+        ItemStack st = stack(GsonHelper.getAsString(o, "item"));
+        if (!st.isEmpty() && o.has("name")) {
+            st.set(DataComponents.ITEM_NAME, Component.translatable(GsonHelper.getAsString(o, "name")));
+        }
+        return st;
     }
 
     private static ItemStack stack(String id) {

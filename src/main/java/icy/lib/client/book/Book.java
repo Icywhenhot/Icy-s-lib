@@ -28,9 +28,11 @@ final class Book {
     final int height;
     final int[] bleed;
     final float size;
+    final float zoom;
     final float textScale;
     final int textColor;
     final boolean textShadow;
+    final int[] wear;
     final Bend bend;
     final List<Layer> layers = new ArrayList<>();
     final List<Entry> entries = new ArrayList<>();
@@ -48,12 +50,14 @@ final class Book {
         this.height = canvas[1];
         this.bleed = Json.ints(json, "bleed", 4, new int[]{0, 0, 0, 0});
         this.size = GsonHelper.getAsFloat(json, "size", 1f);
+        this.zoom = Math.max(0.1f, GsonHelper.getAsFloat(json, "zoom", 1f));
         this.root = ResourceLocation.parse(GsonHelper.getAsString(json, "textures"));
         JsonObject text = GsonHelper.getAsJsonObject(json, "text", new JsonObject());
         this.textScale = GsonHelper.getAsFloat(text, "scale", 1f);
         Integer col = Json.color(text, "color");
         this.textColor = col == null ? 0xFF3F2F1F : col;
         this.textShadow = GsonHelper.getAsBoolean(text, "shadow", false);
+        this.wear = Json.colors(text, "wear");
         this.bend = Bend.read(json, height);
 
         for (JsonElement el : GsonHelper.getAsJsonArray(json, "layers")) {
