@@ -16,10 +16,14 @@ abstract class Layer {
 
     private final Map<String, Set<String>> when;
     private final Map<String, Set<String>> unless;
+    final float[] hover;
+    final float[] press;
 
     Layer(JsonObject o) {
         this.when = Json.when(o, "when");
         this.unless = Json.when(o, "unless");
+        this.hover = Json.floats(o, "hover", null);
+        this.press = Json.floats(o, "press", null);
     }
 
     static Layer read(JsonObject o) {
@@ -32,15 +36,15 @@ abstract class Layer {
             case "text" -> new TextLayer(o);
             case "items" -> new ItemsLayer(o);
             case "recipe" -> new RecipeLayer(o);
+            case "bar" -> new BarLayer(o);
+            case "entity" -> new EntityLayer(o);
             default -> throw new JsonParseException("unknown layer type " + type);
         };
     }
 
     boolean shown(BookScreen s) {
-        for (Map.Entry<String, Set<String>> e : when.entrySet()) {
-            if (!e.getValue().contains(s.get(e.getKey()))) {
-                return false;
-            }
+        if (!matches(s, when)) {
+            return false;
         }
         for (Map.Entry<String, Set<String>> e : unless.entrySet()) {
             if (e.getValue().contains(s.get(e.getKey()))) {
@@ -50,13 +54,44 @@ abstract class Layer {
         return true;
     }
 
+    static boolean matches(BookScreen s, Map<String, Set<String>> all) {
+        for (Map.Entry<String, Set<String>> e : all.entrySet()) {
+            if (!e.getValue().contains(s.get(e.getKey()))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     void settle(BookScreen s) {}
+
+    String hoverPart(BookScreen s, double ax, double ay) {
+        return null;
+    }
+
+    float[] nudge(BookScreen s, String part, float[] hov, float[] prs) {
+        float dx = 0f;
+        float dy = 0f;
+        if (hov != null) {
+            float t = s.eased(this, "hover|" + part, s.hovered(this, part));
+            dx += hov[0] * t;
+            dy += hov[1] * t;
+        }
+        if (prs != null) {
+            float t = s.pressing(this, part);
+            dx += prs[0] * t;
+            dy += prs[1] * t;
+        }
+        return new float[]{dx, dy};
+    }
 
     abstract void render(BookScreen s, GuiGraphics g);
 
     int click(BookScreen s, double ax, double ay) {
         return PASS;
     }
+
+    void drag(BookScreen s, double dx) {}
 
     boolean scroll(BookScreen s, double ax, double ay, int notches) {
         return false;
