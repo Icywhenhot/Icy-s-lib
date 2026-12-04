@@ -41,6 +41,10 @@ public final class Anim {
             return c;
         }
 
+        public void drop(Object key) {
+            current.remove(key);
+        }
+
         public float peek(Object key) {
             return current.getOrDefault(key, 0f);
         }

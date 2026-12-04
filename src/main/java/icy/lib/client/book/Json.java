@@ -38,6 +38,20 @@ final class Json {
         return new float[]{arr.get(0).getAsFloat(), arr.get(1).getAsFloat()};
     }
 
+    static int[] colors(JsonObject o, String key) {
+        if (!o.has(key)) {
+            return null;
+        }
+        JsonArray arr = GsonHelper.getAsJsonArray(o, key);
+        int[] out = new int[arr.size()];
+        for (int i = 0; i < out.length; i++) {
+            JsonObject one = new JsonObject();
+            one.add("c", arr.get(i));
+            out[i] = color(one, "c");
+        }
+        return out.length == 0 ? null : out;
+    }
+
     static Integer color(JsonObject o, String key) {
         if (!o.has(key)) {
             return null;
