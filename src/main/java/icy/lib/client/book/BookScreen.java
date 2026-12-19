@@ -26,6 +26,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.Holder;
 import net.minecraft.client.input.MouseButtonEvent;
 import com.mojang.blaze3d.platform.InputConstants;
 
@@ -254,20 +255,20 @@ public class BookScreen extends Screen {
 
     private void pointer() {
         Window w = minecraft.getWindow();
-        double fx = minecraft.mouseHandler.xpos() * w.getWidth() / w.getScreenWidth();
-        double fy = minecraft.mouseHandler.ypos() * w.getHeight() / w.getScreenHeight();
+        double fx = minecraft.mouseHandler.getScaledXPos(w) * w.getWidth() / w.getGuiScaledWidth();
+        double fy = minecraft.mouseHandler.getScaledYPos(w) * w.getHeight() / w.getGuiScaledHeight();
         ax = (fx - originX) / unit;
         ay = (fy - originY) / unit;
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor g) {
         extractTransparentBackground(g);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        super.extractRenderState(g);
         pointer();
         frame++;
         lift.beginFrame(0.06f);
@@ -302,9 +303,9 @@ public class BookScreen extends Screen {
         Gfx.pop(g);
 
         if (!tooltip.isEmpty()) {
-            Gfx.tooltip(g, font, tooltip, mouseX, mouseY);
+            Gfx.tooltip(g, font, tooltip, g.mouseX(), g.mouseY());
         } else if (tip != null) {
-            Gfx.tooltip(g, font, tip, mouseX, mouseY);
+            Gfx.tooltip(g, font, tip, g.mouseX(), g.mouseY());
         }
         if (debug) {
             Gfx.text(g, font, Mth.floor(ax) + ", " + Mth.floor(ay) + "  k=" + k, 4, 4, 0xFFFFFFFF);
@@ -496,16 +497,16 @@ public class BookScreen extends Screen {
 
     void click(String sound) {
         if (sound == null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
             return;
         }
         SoundEvent evt = SoundEvent.createVariableRangeEvent(Identifier.parse(sound));
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(evt, 1f));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(Holder.direct(evt)));
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent evt, boolean doubled) {
-        if (evt.button() != 0) {
+        if (evt.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             return super.mouseClicked(evt, doubled);
         }
         pointer();
@@ -520,7 +521,7 @@ public class BookScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent evt, double dx, double dy) {
-        if (grabbed != null && evt.button() == 0) {
+        if (grabbed != null && evt.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             float gs = (float) minecraft.getWindow().getGuiScale();
             grabbed.drag(this, dx * gs / unit);
             return true;

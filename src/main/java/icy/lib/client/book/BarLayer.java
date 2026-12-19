@@ -3,7 +3,6 @@ package icy.lib.client.book;
 import com.google.gson.JsonObject;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.GsonHelper;
-import net.minecraft.util.Mth;
 
 import java.util.Map;
 import java.util.Set;
@@ -33,7 +32,7 @@ class BarLayer extends Layer {
         if (raw.isEmpty()) {
             return 0f;
         }
-        return Mth.clamp(Float.parseFloat(raw) / top, 0f, 1f);
+        return Math.clamp(Float.parseFloat(raw) / top, 0f, 1f);
     }
 
     @Override

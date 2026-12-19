@@ -4,7 +4,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.GsonHelper;
-import net.minecraft.util.Mth;
 
 import java.util.Map;
 import java.util.Set;
@@ -63,7 +62,7 @@ class TextLayer extends Layer {
             s.text(g, key, x, y, area[2], area[3], align, valign, color, scale, bend, notch);
             return;
         }
-        int skip = Mth.clamp(s.scrolled(key), 0, maxSkip(s, key));
+        int skip = Math.min(Math.max(s.scrolled(key), 0), maxSkip(s, key));
         s.text(g, key, x, y, area[2], area[3], align, valign, color, scale, bend, skip, notch);
         scrollbar.render(g, skip, s.lineRoom(area[3], scale), s.lineCount(key, area[2], scale, notch));
     }
@@ -78,7 +77,7 @@ class TextLayer extends Layer {
             return false;
         }
         String key = s.lang(text, fallback);
-        s.scrollTo(key, Mth.clamp(s.scrolled(key) - notches * LINES_PER_NOTCH, 0, maxSkip(s, key)));
+        s.scrollTo(key, Math.min(Math.max(s.scrolled(key) - notches * LINES_PER_NOTCH, 0), maxSkip(s, key)));
         return true;
     }
 

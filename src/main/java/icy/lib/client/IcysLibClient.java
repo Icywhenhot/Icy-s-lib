@@ -11,7 +11,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -31,7 +31,7 @@ public final class IcysLibClient implements ClientModInitializer {
         dispatcher.register(ClientCommands.literal(IcysLib.MOD_ID)
                 .then(ClientCommands.literal("book")
                         .then(ClientCommands.argument("id", IdentifierArgument.id())
-                                .suggests((ctx, b) -> SharedSuggestionProvider.suggestResource(BookLoader.ids(), b))
+                                .suggests((ctx, b) -> SuggestionContext.suggestResource(BookLoader.ids(), b))
                                 .executes(ctx -> {
                                     Identifier id = ctx.getArgument("id", Identifier.class);
                                     Minecraft.getInstance().schedule(() -> BookScreen.open(id));

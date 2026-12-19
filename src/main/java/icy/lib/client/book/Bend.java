@@ -53,7 +53,7 @@ final class Bend {
         if (xs.length == 0) {
             return 0f;
         }
-        float w = Mth.clamp((to - y) / (to - from), 0f, 1f);
+        float w = Math.clamp((to - y) / (to - from), 0f, 1f);
         return w == 0f ? 0f : drop(x) * w;
     }
 

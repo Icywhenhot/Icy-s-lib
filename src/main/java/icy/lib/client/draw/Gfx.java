@@ -2,7 +2,7 @@ package icy.lib.client.draw;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -13,7 +13,7 @@ public final class Gfx {
     private Gfx() {}
 
     public static void blit(GuiGraphicsExtractor g, Identifier tex, int x, int y, int u, int v, int w, int h, int texW, int texH) {
-        g.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, (float) u, (float) v, w, h, texW, texH);
+        g.blit(GuiPipeline.TEXTURED, tex, x, y, (float) u, (float) v, w, h, texW, texH);
     }
 
     public static void push(GuiGraphicsExtractor g) {

@@ -5,7 +5,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.GsonHelper;
-import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -154,12 +153,12 @@ class ListLayer extends Layer {
     }
 
     private int topRow(BookScreen s, int n) {
-        return Mth.clamp(s.scrolled(key), 0, Math.max(0, rowCount(n) - shownRows));
+        return Math.clamp(s.scrolled(key), 0, Math.max(0, rowCount(n) - shownRows));
     }
 
     private int first(BookScreen s, int n) {
         if (pageKey != null) {
-            return Math.min(n, Mth.clamp(page(s), 0, pages(n) - 1) * pageSize + pageFrom);
+            return Math.min(n, Math.min(Math.max(page(s), 0), pages(n) - 1) * pageSize + pageFrom);
         }
         return shownRows > 0 ? topRow(s, n) * columns : 0;
     }
@@ -184,7 +183,7 @@ class ListLayer extends Layer {
         List<Entry> rows = rows(s);
         if (pageKey != null) {
             int total = pages(rows.size());
-            int at = Mth.clamp(page(s), 0, total - 1);
+            int at = Math.min(Math.max(page(s), 0), total - 1);
             s.set(pageKey, Integer.toString(at));
             s.set(pageKey + "_prev", at > 0 ? "yes" : "");
             s.set(pageKey + "_next", at < total - 1 ? "yes" : "");
@@ -271,7 +270,7 @@ class ListLayer extends Layer {
                 return false;
             }
             int total = pages(rows(s).size());
-            int to = Mth.clamp(page(s) - notches, 0, total - 1);
+            int to = Math.min(Math.max(page(s) - notches, 0), total - 1);
             if (to != page(s)) {
                 s.set(pageKey, Integer.toString(to));
                 s.click(sound);
@@ -286,7 +285,7 @@ class ListLayer extends Layer {
             return false;
         }
         int total = rowCount(rows(s).size());
-        s.scrollTo(key, Mth.clamp(s.scrolled(key) - notches, 0, Math.max(0, total - shownRows)));
+        s.scrollTo(key, Math.clamp(s.scrolled(key) - notches, 0, Math.max(0, total - shownRows)));
         return true;
     }
 

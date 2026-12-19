@@ -4,7 +4,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.GsonHelper;
-import net.minecraft.util.Mth;
 
 import java.util.Map;
 import java.util.Set;
@@ -77,7 +76,7 @@ class ImageLayer extends Layer {
         int edge = fit[1];
         int full = Math.round(box[2]);
         int want = (int) Math.ceil(s.textWidth(key, labelScale)) + 2 * fit[0];
-        int w = Mth.clamp(want, 2 * edge + 1, full);
+        int w = Math.min(Math.max(want, 2 * edge + 1), full);
         int left = Math.round(box[0] + (full - w) / 2f + d[0]);
         int top = Math.round(box[1] + d[1]);
         int h = Math.round(box[3]);
