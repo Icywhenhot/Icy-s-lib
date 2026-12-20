@@ -83,7 +83,7 @@ public class BookScreen extends Screen {
             }
             return;
         }
-        mc.gui.setScreen(new BookScreen(b));
+        mc.setScreen(new BookScreen(b));
     }
 
     @Override

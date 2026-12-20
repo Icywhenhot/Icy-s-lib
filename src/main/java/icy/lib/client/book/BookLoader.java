@@ -74,7 +74,7 @@ public final class BookLoader extends SimplePreparableReloadListener<Map<Identif
     @Override
     protected void apply(Map<Identifier, Book> loaded, ResourceManager rm, ProfilerFiller profiler) {
         books = Map.copyOf(loaded);
-        if (Minecraft.getInstance().gui.screen() instanceof BookScreen screen) {
+        if (Minecraft.getInstance().screen instanceof BookScreen screen) {
             screen.reloaded(books.get(screen.id));
         }
     }
