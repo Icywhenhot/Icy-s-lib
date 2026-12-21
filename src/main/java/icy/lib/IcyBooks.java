@@ -8,12 +8,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.DoubleSupplier;
 
 public final class IcyBooks {
     private static Consumer<Identifier> opener = id -> {};
     private static final Map<Identifier, Runnable> actions = new HashMap<>();
     private static final Map<Identifier, Preview> previews = new HashMap<>();
     private static final Map<Identifier, List<Consumer<Map<String, String>>>> states = new HashMap<>();
+    private static final Map<Identifier, DoubleSupplier> zooms = new HashMap<>();
 
     private IcyBooks() {}
 
@@ -45,6 +47,14 @@ public final class IcyBooks {
         for (Consumer<Map<String, String>> fn : states.getOrDefault(book, List.of())) {
             fn.accept(state);
         }
+    }
+
+    public static void zoom(Identifier book, DoubleSupplier fn) {
+        zooms.put(book, fn);
+    }
+
+    public static DoubleSupplier zoom(Identifier book) {
+        return zooms.get(book);
     }
 
     public interface Preview {

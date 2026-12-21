@@ -35,6 +35,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.DoubleSupplier;
 
 public class BookScreen extends Screen {
     private static final Map<Identifier, Map<String, String>> remembered = new HashMap<>();
@@ -108,6 +109,11 @@ public class BookScreen extends Screen {
         }
         k = Math.max(k, Math.min(step, Math.max(1, fitK)));
         unit = k * book.zoom;
+        DoubleSupplier own = IcyBooks.zoom(id);
+        if (own != null) {
+            float room = Math.min((fbW - 2 * pad) / (float) cw, (fbH - 2 * pad) / (float) ch);
+            unit = Math.max(1f, Math.min(k * (float) own.getAsDouble(), room));
+        }
         originX = Math.round((fbW - cw * unit) / 2f + book.bleed[0] * unit);
         originY = Math.round((fbH - ch * unit) / 2f + book.bleed[1] * unit);
     }

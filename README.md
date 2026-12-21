@@ -137,5 +137,8 @@ click. That is how a book opens a mod's own screen.
 whole number scales the pixel art by an uneven amount, so some pixels come out a screen pixel wider than
 their neighbours.
 
+A mod can let players pick the size: `IcyBooks.zoom(id, supplier)` replaces the book's own `zoom`, and a
+size too big for the window stops at the biggest one that fits.
+
 In game: `/icys_lib book <id>` opens a book, `/icys_lib debug` outlines click areas and shows canvas
 coordinates.
